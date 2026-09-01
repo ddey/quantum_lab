@@ -182,8 +182,12 @@ def bloch_from_pure(state: np.ndarray):
 def reduced_density_matrices(psi4: np.ndarray):
     """Reduced rho for each qubit of a two-qubit pure state."""
     M = psi4.reshape(2, 2)          # rows = qubit 0, columns = qubit 1
-    rho_a = M @ M.conj().T
-    rho_b = M.conj().T @ M
+    rho_a = M @ M.conj().T                      # (rho_A)_aa' = sum_b M_ab M*_a'b
+    rho_b = M.T @ M.conj()                      # (rho_B)_bb' = sum_a M_ab M*_ab'
+    # Note: M.conj().T @ M is the TRANSPOSE of rho_b.  For a Hermitian matrix
+    # the transpose is the complex conjugate, which silently flips the sign of
+    # Im(rho_01) and therefore the y-component of qubit 1's Bloch vector.  That
+    # is invisible for real amplitudes and wrong for imaginary ones.
     return rho_a, rho_b
 
 
