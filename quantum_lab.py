@@ -466,7 +466,40 @@ class QuantumLab:
         self.dyn_texts.append(t)
         return t
 
+    @staticmethod
+    def _release_widget(w):
+        """Fully detach a widget before its axes is destroyed.
+
+        Two things matter here.  TextBox._keypress does not check which axes
+        the event is in, so a box that still holds keyboard capture keeps
+        swallowing every keystroke after it has been deleted - which makes the
+        visible boxes look unresponsive.  And every widget stays subscribed to
+        the canvas until it is disconnected.
+        """
+        if isinstance(w, TextBox) and getattr(w, "capturekeystrokes", False):
+            stop = getattr(w, "_on_stop_typing", None)
+            w.capturekeystrokes = False
+            w._on_stop_typing = None
+            if stop is not None:
+                try:
+                    stop()          # restores the key bindings it disabled
+                except Exception:
+                    pass
+        try:
+            w.disconnect_events()
+        except Exception:
+            pass
+
+    def _release_all_widgets(self):
+        for w in list(self.widgets.values()):
+            if isinstance(w, dict):
+                for v in w.values():
+                    self._release_widget(v)
+            else:
+                self._release_widget(w)
+
     def _clear_dynamic(self):
+        self._release_all_widgets()
         for a in self.dyn_axes + self.sphere_axes:
             try:
                 self.fig.delaxes(a)
@@ -509,11 +542,11 @@ class QuantumLab:
         # A full draw, not draw_idle: deleted widget axes can otherwise leave
         # their last painted pixels behind on some Windows backends, which
         # shows up as a stray tick mark from the check box of the previous mode.
+        # A full draw, not draw_idle: deleted widget axes can otherwise leave
+        # their last painted pixels behind on some Windows backends.
+        # flush_events() is deliberately NOT called here - it re-enters the GUI
+        # event loop from inside an event callback, which can drop clicks.
         self.fig.canvas.draw()
-        try:
-            self.fig.canvas.flush_events()
-        except Exception:
-            pass
 
     def _build(self):
         self._clear_dynamic()
