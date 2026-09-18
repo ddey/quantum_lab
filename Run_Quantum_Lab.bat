@@ -1,33 +1,67 @@
 @echo off
 REM ====================================================================
-REM  Qubit / Bloch Sphere Laboratory - STUDENT LAUNCHER
-REM  Opens one window with the Bloch sphere and gate demonstrations.
-REM  Needs only numpy and matplotlib.  Close the window to finish.
+REM  Qubit and Bloch Sphere Laboratory
+REM  Opens the Bloch sphere and quantum gate demonstrations.
+REM
+REM  Finds a usable Python automatically: Anaconda first, then the
+REM  Windows "py" launcher, then python on the PATH.  Each candidate is
+REM  tested for numpy and matplotlib before it is accepted, so a Python
+REM  without the libraries is skipped rather than failing halfway.
 REM ====================================================================
 title Qubit and Bloch Sphere Laboratory
 cd /d "%~dp0"
 
-set "PY="
-if exist "%USERPROFILE%\anaconda3\python.exe"      set "PY=%USERPROFILE%\anaconda3\python.exe"
-if exist "%USERPROFILE%\miniconda3\python.exe"     set "PY=%USERPROFILE%\miniconda3\python.exe"
-if exist "C:\ProgramData\Anaconda3\python.exe"     set "PY=C:\ProgramData\Anaconda3\python.exe"
-if exist "C:\Anaconda3\python.exe"                 set "PY=C:\Anaconda3\python.exe"
-if exist "C:\Users\Public\Anaconda3\python.exe"    set "PY=C:\Users\Public\Anaconda3\python.exe"
+set "PYCMD="
 
-if not defined PY (
+REM --- 1. Anaconda / Miniconda in the usual places ---------------------
+for %%P in (
+    "%USERPROFILE%\anaconda3\python.exe"
+    "%USERPROFILE%\miniconda3\python.exe"
+    "%LOCALAPPDATA%\anaconda3\python.exe"
+    "%LOCALAPPDATA%\Continuum\anaconda3\python.exe"
+    "C:\ProgramData\Anaconda3\python.exe"
+    "C:\ProgramData\Miniconda3\python.exe"
+    "C:\Anaconda3\python.exe"
+    "C:\Users\Public\Anaconda3\python.exe"
+) do (
+    if not defined PYCMD if exist %%P (
+        %%P -c "import numpy, matplotlib" >nul 2>&1
+        if not errorlevel 1 set "PYCMD=%%P"
+    )
+)
+
+REM --- 2. the Windows Python launcher ---------------------------------
+if not defined PYCMD (
+    py -3 -c "import numpy, matplotlib" >nul 2>&1
+    if not errorlevel 1 set "PYCMD=py -3"
+)
+
+REM --- 3. python on the PATH ------------------------------------------
+if not defined PYCMD (
+    python -c "import numpy, matplotlib" >nul 2>&1
+    if not errorlevel 1 set "PYCMD=python"
+)
+
+if not defined PYCMD (
     echo.
-    echo  Could not find Anaconda's python.exe in the usual places.
-    echo  Open Anaconda Prompt, type   where python
-    echo  then edit this file and set PY to that full path.
+    echo  Could not find a Python with numpy and matplotlib installed.
+    echo.
+    echo  If Python is installed, add the two libraries:
+    echo      pip install numpy matplotlib
+    echo  or, with Anaconda:
+    echo      conda install numpy matplotlib -y
+    echo.
+    echo  If Python is not installed, get it from python.org or install
+    echo  Anaconda, then run this file again.
     echo.
     pause
     exit /b 1
 )
 
 echo.
-echo  Using: %PY%
+echo  Using: %PYCMD%
 echo.
-"%PY%" "quantum_lab.py"
+%PYCMD% "quantum_lab.py"
 
 echo.
 echo  The laboratory has closed.
